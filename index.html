@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#172033">
+    <title>FastAPI Blocks — Editor visual</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Blockly e blocos padrão carregados pelo CDN jsDelivr. -->
+    <script src="https://cdn.jsdelivr.net/npm/blockly@13.5.1/blockly_compressed.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/blockly@13.5.1/blocks_compressed.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/blockly@13.5.1/msg/pt-br.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+    <!-- A ordem importa: primeiro os blocos, depois o gerador e por último a aplicação. -->
+    <script defer src="js/blocks.js"></script>
+    <script defer src="js/generator.js"></script>
+    <script type="module" src="js/app.js"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand-area">
+                <div class="brand-mark" aria-hidden="true">FB</div>
+                <div class="brand-copy">
+                    <span class="brand-name">FastAPI Blocks</span>
+                    <span class="brand-caption">Editor visual de APIs</span>
+                </div>
+            </div>
+
+            <div class="project-name-area">
+                <span class="project-name-label">Projeto</span>
+                <strong id="projectNameDisplay">minha-api</strong>
+            </div>
+
+            <div class="top-actions">
+                <div class="action-group-files" role="group" aria-label="Arquivos do projeto">
+                    <button id="saveProjectButton" class="button button-secondary button-file" type="button" title="Salvar projeto em JSON">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2Zm2 0v6h10V3M7 21v-8h10v8M9 5h5"/></svg>
+                        <span>Salvar</span>
+                    </button>
+                    <button id="openProjectButton" class="button button-secondary button-file" type="button" title="Abrir projeto JSON">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
+                        <span>Abrir</span>
+                    </button>
+                </div>
+                <button id="downloadZipButton" class="button button-primary" type="button" disabled title="corrija os erros antes de gerar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
+                    <span>Baixar .zip</span>
+                </button>
+                <button id="copyApiButton" class="button button-dark button-ghost" type="button" disabled title="corrija os erros antes de gerar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm-3 4H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1"/></svg>
+                    <span>Copiar API.md</span>
+                </button>
+                <button id="toggleJsonButton" class="button button-secondary button-ghost" type="button" aria-expanded="false" aria-controls="jsonPanel" title="Mostrar ou ocultar o contrato JSON">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2m8-16h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg>
+                    <span>Ver JSON</span>
+                </button>
+                <button id="resetEditorButton" class="button button-secondary button-danger-ghost" type="button" title="Limpar dados salvos e reiniciar o editor">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+                    <span>Reiniciar editor</span>
+                </button>
+                <input id="openProjectInput" type="file" accept=".json,application/json" hidden>
+            </div>
+        </header>
+
+        <main class="main-area">
+            <section class="editor-panel" aria-label="Editor de blocos">
+                <div class="editor-toolbar">
+                    <div class="context-heading">
+                        <span class="context-icon" id="contextIcon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M2 12h3m14 0h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+                        </span>
+                        <div>
+                            <div class="context-eyebrow">EDITANDO</div>
+                            <h1 id="contextTitle">Aplicação</h1>
+                        </div>
+                    </div>
+                    <div class="editor-toolbar-right">
+                        <span class="workspace-hint" id="workspaceHint">Configure a aplicação, as dependências e o banco de dados.</span>
+                    </div>
+                </div>
+
+                <div class="editor-body">
+                    <aside class="characters-sidebar" aria-labelledby="charactersTitle">
+                        <div class="sidebar-heading">
+                            <div class="sidebar-title-wrap">
+                                <span class="sidebar-symbol" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"><path d="M16 18.5a4.5 4.5 0 0 0-9 0M11.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7 7.5a4 4 0 0 0-2.5-3.7M17 4.5a3 3 0 0 1 0 5.8"/></svg>
+                                </span>
+                                <div>
+                                    <h2 id="charactersTitle">Personagens</h2>
+                                    <p>Contextos da API</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="characterList" class="character-list" aria-label="Lista de personagens"></div>
+
+                        <button id="addCharacterButton" class="button button-add-character" type="button">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                            <span>Personagem</span>
+                        </button>
+                        <p class="sidebar-tip">Dê duplo clique em um personagem para renomeá-lo.</p>
+                    </aside>
+
+                    <section class="workspace-region" aria-label="Paleta e área de trabalho Blockly">
+                        <div class="workspace-stage" id="workspaceStage">
+                            <!-- O Blockly cria aqui a paleta e o espaço de montagem. -->
+                        </div>
+                        <div class="workspace-footer">
+                            <span class="workspace-footer-dot"></span>
+                            <span>Arraste os blocos da paleta e conecte-os aos encaixes compatíveis.</span>
+                        </div>
+                    </section>
+
+                    <aside class="json-panel" id="jsonPanel" aria-label="Painel do contrato JSON" hidden>
+                        <div class="json-panel-header">
+                            <div class="json-panel-tabs" role="tablist" aria-label="Pré-visualizações">
+                                <button id="jsonTabButton" class="json-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="jsonPreview">Contrato JSON</button>
+                                <button id="apiTabButton" class="json-tab" type="button" role="tab" aria-selected="false" aria-controls="apiPreview">Pré-visualizar API.md</button>
+                            </div>
+                            <button id="copyJsonButton" class="button button-secondary json-copy-button" type="button">Copiar</button>
+                        </div>
+
+                        <div class="validation-area has-errors" id="validationArea" aria-live="polite">
+                            <div class="validation-indicator" aria-hidden="true"></div>
+                            <div class="validation-content">
+                                <div class="validation-heading-row">
+                                    <strong id="validationTitle">Ajustes necessários</strong>
+                                    <span class="validation-count" id="validationCount">1 erro</span>
+                                </div>
+                                <p id="validationMessage">Configure um banco de dados antes de gerar o projeto.</p>
+                                <ul id="validationList" class="validation-list"></ul>
+                            </div>
+                        </div>
+
+                        <textarea id="jsonPreview" class="json-preview" readonly spellcheck="false" aria-label="JSON do contrato"></textarea>
+                        <textarea id="apiPreview" class="json-preview" readonly spellcheck="false" aria-label="Pré-visualização do arquivo API.md" hidden></textarea>
+                    </aside>
+                </div>
+            </section>
+        </main>
+
+        <footer class="statusbar">
+            <div class="status-left">
+                <span class="status-dot" id="storageStatusDot"></span>
+                <span id="storageStatusText">Salvamento local ativado</span>
+            </div>
+            <div class="status-right">
+                <span>Blockly</span>
+                <span class="status-separator">·</span>
+                <span>FastAPI project builder</span>
+            </div>
+        </footer>
+    </div>
+
+    <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

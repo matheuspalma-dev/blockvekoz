@@ -1,0 +1,9 @@
+*.md
+*.json
+!README.md
+!CODE_OF_CONDUCT.md
+!CONTRIBUTING.md
+!CONTRIBUTING.pt-BR.md
+!README.pt-BR.md
+!SECURITY.md
+!LICENSE

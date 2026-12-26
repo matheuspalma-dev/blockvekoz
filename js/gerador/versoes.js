@@ -1,0 +1,10 @@
+// revisar versões antes de cada release
+export const VERSOES = Object.freeze({
+    fastapi: "0.115.6",
+    uvicorn: "0.34.0",
+    sqlalchemy: "2.0.36",
+    pydantic: "2.10.4",
+    "python-dotenv": "1.0.1",
+    "psycopg[binary]": "3.2.3",
+    pymysql: "1.1.1"
+});
